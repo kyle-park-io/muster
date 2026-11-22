@@ -50,11 +50,11 @@ Paths are counted from the repo root.
 | Path | Description |
 |---|---|
 | [`src/`](src/) | All source code |
-| &emsp;&emsp;[`client/`](src/client/) | The browser dashboard (React). App.tsx is the root, main.tsx mounts it |
-| &emsp;&emsp;&emsp;&emsp;[`components/`](src/client/components/) | Screen parts: Header, Summary, SourceStrip, ScheduleTable, Timeline, DetailPanel, ConfirmDialog, BrandMark. Two have tests |
-| &emsp;&emsp;[`server/`](src/server/) | The local API (Fastify) on 127.0.0.1 that lists and controls jobs |
-| &emsp;&emsp;&emsp;&emsp;[`adapters/`](src/server/adapters/) | One adapter per source: systemd, cron, Windows Task Scheduler, Codex and Claude schedules. Their shared interface is types.ts |
-| &emsp;&emsp;[`shared/`](src/shared/) | Request and response types used by both client and server (types.ts) |
+| &nbsp;&nbsp;&nbsp;&nbsp;[`client/`](src/client/) | The browser dashboard (React). App.tsx is the root, main.tsx mounts it |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[`components/`](src/client/components/) | Screen parts: Header, Summary, SourceStrip, ScheduleTable, Timeline, DetailPanel, ConfirmDialog, BrandMark. Two have tests |
+| &nbsp;&nbsp;&nbsp;&nbsp;[`server/`](src/server/) | The local API (Fastify) on 127.0.0.1 that lists and controls jobs |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[`adapters/`](src/server/adapters/) | One adapter per source: systemd, cron, Windows Task Scheduler, Codex and Claude schedules. Their shared interface is types.ts |
+| &nbsp;&nbsp;&nbsp;&nbsp;[`shared/`](src/shared/) | Request and response types used by both client and server (types.ts) |
 | [`index.html`](index.html) | Page shell that Vite loads and mounts the client into |
 | [`vite.config.ts`](vite.config.ts) | Vite setup. Dev server on port 4317, /api proxied to the local API on 4318, client build into dist/client |
 
