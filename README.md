@@ -44,7 +44,7 @@ pnpm start
 
 ## Layout
 
-The list lists every folder under `src/` and the top-level files that are not plain config.
+This list covers every folder under `src/` and the top-level files that are not plain config.
 Paths are counted from the repo root.
 
 - [`src/`](src/) All source code
