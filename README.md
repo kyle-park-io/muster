@@ -44,19 +44,17 @@ pnpm start
 
 ## Layout
 
-The tree lists every folder under `src/` and the top-level files that are not plain config.
+The list lists every folder under `src/` and the top-level files that are not plain config.
 Paths are counted from the repo root.
 
-```
-src/                     All source code
-  client/                The browser dashboard (React). App.tsx is the root, main.tsx mounts it
-    components/          Screen parts: Header, Summary, SourceStrip, ScheduleTable, Timeline, DetailPanel, ConfirmDialog, BrandMark. Two have tests
-  server/                The local API (Fastify) on 127.0.0.1 that lists and controls jobs
-    adapters/            One adapter per source: systemd, cron, Windows Task Scheduler, Codex and Claude schedules. Their shared interface is types.ts
-  shared/                Request and response types used by both client and server (types.ts)
-index.html               Page shell that Vite loads and mounts the client into
-vite.config.ts           Vite setup. Dev server on port 4317, /api proxied to the local API on 4318, client build into dist/client
-```
+- [`src/`](src/) All source code
+  - [`client/`](src/client/) The browser dashboard (React). App.tsx is the root, main.tsx mounts it
+    - [`components/`](src/client/components/) Screen parts: Header, Summary, SourceStrip, ScheduleTable, Timeline, DetailPanel, ConfirmDialog, BrandMark. Two have tests
+  - [`server/`](src/server/) The local API (Fastify) on 127.0.0.1 that lists and controls jobs
+    - [`adapters/`](src/server/adapters/) One adapter per source: systemd, cron, Windows Task Scheduler, Codex and Claude schedules. Their shared interface is types.ts
+  - [`shared/`](src/shared/) Request and response types used by both client and server (types.ts)
+- [`index.html`](index.html) Page shell that Vite loads and mounts the client into
+- [`vite.config.ts`](vite.config.ts) Vite setup. Dev server on port 4317, /api proxied to the local API on 4318, client build into dist/client
 
 Files named `*.test.ts` and `*.test.tsx` sit next to the code they test and run with `pnpm test`.
 

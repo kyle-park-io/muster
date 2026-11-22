@@ -45,16 +45,14 @@ pnpm start
 
 `src/` 아래 모든 폴더와, 단순 설정이 아닌 맨 위 파일을 적었습니다. 경로는 저장소 루트에서 셉니다.
 
-```
-src/                     모든 소스 코드
-  client/                브라우저 대시보드(React). App.tsx가 최상위이고 main.tsx가 화면에 붙인다
-    components/          화면 부품. Header, Summary, SourceStrip, ScheduleTable, Timeline, DetailPanel, ConfirmDialog, BrandMark. 둘은 테스트가 있다
-  server/                127.0.0.1에서 도는 로컬 API(Fastify). 작업 목록을 읽고 제어한다
-    adapters/            소스마다 어댑터 하나. systemd, cron, Windows 작업 스케줄러, Codex와 Claude 스케줄. 공통 인터페이스는 types.ts
-  shared/                클라이언트와 서버가 함께 쓰는 요청과 응답 타입(types.ts)
-index.html               Vite가 읽어 클라이언트를 붙이는 페이지 틀
-vite.config.ts           Vite 설정. 개발 서버 4317번 포트, /api는 4318번 로컬 API로 넘기고, 클라이언트 빌드는 dist/client로 낸다
-```
+- [`src/`](src/) 모든 소스 코드
+  - [`client/`](src/client/) 브라우저 대시보드(React). App.tsx가 최상위이고 main.tsx가 화면에 붙인다
+    - [`components/`](src/client/components/) 화면 부품. Header, Summary, SourceStrip, ScheduleTable, Timeline, DetailPanel, ConfirmDialog, BrandMark. 둘은 테스트가 있다
+  - [`server/`](src/server/) 127.0.0.1에서 도는 로컬 API(Fastify). 작업 목록을 읽고 제어한다
+    - [`adapters/`](src/server/adapters/) 소스마다 어댑터 하나. systemd, cron, Windows 작업 스케줄러, Codex와 Claude 스케줄. 공통 인터페이스는 types.ts
+  - [`shared/`](src/shared/) 클라이언트와 서버가 함께 쓰는 요청과 응답 타입(types.ts)
+- [`index.html`](index.html) Vite가 읽어 클라이언트를 붙이는 페이지 틀
+- [`vite.config.ts`](vite.config.ts) Vite 설정. 개발 서버 4317번 포트, /api는 4318번 로컬 API로 넘기고, 클라이언트 빌드는 dist/client로 낸다
 
 `*.test.ts`와 `*.test.tsx` 파일은 시험하는 코드 옆에 두며 `pnpm test`로 돕니다.
 
