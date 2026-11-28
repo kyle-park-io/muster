@@ -94,7 +94,7 @@ export class SystemdAdapter implements SchedulerAdapter {
             this.args(
               "show",
               ...timerNames,
-              "--property=Id,Description,LoadState,ActiveState,UnitFileState,TimersCalendar,TimersMonotonic",
+              "--property=Id,Description,LoadState,ActiveState,UnitFileState,TimersCalendar,TimersMonotonic,FragmentPath",
               "--no-pager",
             ),
           )
@@ -146,6 +146,8 @@ export class SystemdAdapter implements SchedulerAdapter {
             timer: row.unit,
             service: row.activates,
             unitFileState: timer.UnitFileState || "unknown",
+            // 타이머 파일 위치. /etc/systemd와 ~/.config/systemd 아래면 사람이 설치한 타이머다(kyle-dev-portal이 패키지 타이머와 가르는 데 쓴다).
+            fragmentPath: timer.FragmentPath || "",
           },
         };
       });

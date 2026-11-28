@@ -42,6 +42,21 @@ pnpm build
 pnpm start
 ```
 
+### Run it all the time
+
+`pnpm start` stops when you close the terminal. To keep the local API running so that other
+tools can read it (kyle-dev-portal reads it every 15 minutes), install it as a user systemd service:
+
+```bash
+deploy/install-user-service.sh
+```
+
+The script installs the dependencies, builds the client, writes `~/.config/systemd/user/muster.service`
+with the `node` and `powershell.exe` folders it found on your `PATH`, and starts it. It also turns on
+lingering (`loginctl enable-linger`) so the service keeps running after your last session closes; if that
+needs your password, it prints the `sudo` command to run. Run the script again after `git pull`.
+To remove it: `systemctl --user disable --now muster.service` and delete the unit file.
+
 ## Layout
 
 This table covers every folder under `src/` and the top-level files that are not plain config.
@@ -55,6 +70,7 @@ Paths are counted from the repo root.
 | &nbsp;&nbsp;&nbsp;&nbsp;[`server/`](src/server/) | The local API (Fastify) on 127.0.0.1 that lists and controls jobs |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[`adapters/`](src/server/adapters/) | One adapter per source: systemd, cron, Windows Task Scheduler, Codex and Claude schedules. Their shared interface is types.ts |
 | &nbsp;&nbsp;&nbsp;&nbsp;[`shared/`](src/shared/) | Request and response types used by both client and server (types.ts) |
+| [`deploy/`](deploy/) | `install-user-service.sh`, which runs the local API as a user systemd service |
 | [`index.html`](index.html) | Page shell that Vite loads and mounts the client into |
 | [`vite.config.ts`](vite.config.ts) | Vite setup. Dev server on port 4317, /api proxied to the local API on 4318, client build into dist/client |
 

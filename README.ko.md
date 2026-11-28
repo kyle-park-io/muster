@@ -41,6 +41,20 @@ pnpm build
 pnpm start
 ```
 
+### 상시 실행
+
+`pnpm start`는 터미널을 닫으면 멈춥니다. 다른 도구가 로컬 API를 읽을 수 있게 계속 실행하려면(kyle-dev-portal이
+15분마다 읽습니다) 사용자 systemd 서비스로 설치합니다.
+
+```bash
+deploy/install-user-service.sh
+```
+
+스크립트는 의존성을 설치하고 클라이언트를 빌드한 뒤, `PATH`에서 찾은 `node`와 `powershell.exe` 폴더를 넣어
+`~/.config/systemd/user/muster.service`를 쓰고 시작합니다. 마지막 세션을 닫아도 서비스가 계속 실행되도록
+linger(`loginctl enable-linger`)도 켭니다. 비밀번호가 필요하면 실행할 `sudo` 명령을 출력합니다. `git pull` 뒤에는
+스크립트를 다시 실행합니다. 지우려면 `systemctl --user disable --now muster.service`를 실행하고 유닛 파일을 지웁니다.
+
 ## 구조
 
 `src/` 아래 모든 폴더와, 단순 설정이 아닌 맨 위 파일을 적었습니다. 경로는 저장소 루트에서 셉니다.
@@ -53,6 +67,7 @@ pnpm start
 | &nbsp;&nbsp;&nbsp;&nbsp;[`server/`](src/server/) | 127.0.0.1에서 도는 로컬 API(Fastify). 작업 목록을 읽고 제어한다 |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[`adapters/`](src/server/adapters/) | 소스마다 어댑터 하나. systemd, cron, Windows 작업 스케줄러, Codex와 Claude 스케줄. 공통 인터페이스는 types.ts |
 | &nbsp;&nbsp;&nbsp;&nbsp;[`shared/`](src/shared/) | 클라이언트와 서버가 함께 쓰는 요청과 응답 타입(types.ts) |
+| [`deploy/`](deploy/) | 로컬 API를 사용자 systemd 서비스로 실행하는 `install-user-service.sh` |
 | [`index.html`](index.html) | Vite가 읽어 클라이언트를 붙이는 페이지 틀 |
 | [`vite.config.ts`](vite.config.ts) | Vite 설정. 개발 서버 4317번 포트, /api는 4318번 로컬 API로 넘기고, 클라이언트 빌드는 dist/client로 낸다 |
 
