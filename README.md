@@ -83,3 +83,7 @@ pnpm build
 The frontend uses React, Vite, TypeScript and Tailwind CSS. The local API is built with
 Fastify and per-source adapters. Body text is set in Pretendard Variable, and commands and
 times in Geist Mono.
+
+## License
+
+This repository is public for reading. All rights reserved by Kyle Park.

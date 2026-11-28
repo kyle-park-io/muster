@@ -81,3 +81,7 @@ pnpm build
 프론트엔드는 React, Vite, TypeScript, Tailwind CSS를 사용합니다. 로컬 API는
 Fastify와 소스별 어댑터로 구성했습니다. 본문은 Pretendard Variable, 명령과 시간은
 Geist Mono로 표시합니다.
+
+## 라이선스
+
+읽기 위해 공개한 레포입니다. 모든 권리는 Kyle Park에게 있습니다.
