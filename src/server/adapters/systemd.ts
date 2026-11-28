@@ -83,10 +83,25 @@ export class SystemdAdapter implements SchedulerAdapter {
       if (list.exitCode !== 0) throw new Error(commandError(list));
 
       const rows = JSON.parse(list.stdout) as TimerRow[];
+      // list-timers는 메모리에 올라온 타이머만 보인다(systemctl(1): "List timer units currently in memory").
+      // 꺼서(disable --now) 내려간 타이머는 빠지므로, 유닛 파일 목록에서 disabled인 타이머를 더해 다시 켤 수 있게 한다.
+      const files = await runCommand(
+        "systemctl",
+        this.args("list-unit-files", "--type=timer", "--no-pager", "--output=json"),
+      );
+      if (files.exitCode === 0) {
+        const listed = new Set(rows.map((row) => row.unit));
+        try {
+          for (const file of JSON.parse(files.stdout) as { unit_file: string; state: string }[]) {
+            if (file.state === "disabled" && UNIT_PATTERN.test(file.unit_file) && !listed.has(file.unit_file)) {
+              rows.push({ next: null, last: 0, unit: file.unit_file, activates: "" });
+            }
+          }
+        } catch {
+          // JSON 출력이 없는 옛 systemd에서는 꺼진 타이머를 보이지 않는다.
+        }
+      }
       const timerNames = rows.map((row) => row.unit).filter((name) => UNIT_PATTERN.test(name));
-      const serviceNames = rows
-        .map((row) => row.activates)
-        .filter((name) => UNIT_PATTERN.test(name));
 
       const timerProperties = timerNames.length
         ? await runCommand(
@@ -94,11 +109,18 @@ export class SystemdAdapter implements SchedulerAdapter {
             this.args(
               "show",
               ...timerNames,
-              "--property=Id,Description,LoadState,ActiveState,UnitFileState,TimersCalendar,TimersMonotonic,FragmentPath",
+              "--property=Id,Description,LoadState,ActiveState,UnitFileState,TimersCalendar,TimersMonotonic,FragmentPath,Unit",
               "--no-pager",
             ),
           )
         : { stdout: "", stderr: "", exitCode: 0 };
+      const timers = parseBlocks(timerProperties.stdout);
+      for (const row of rows) {
+        if (!row.activates) row.activates = timers.get(row.unit)?.Unit ?? "";
+      }
+      const serviceNames = rows
+        .map((row) => row.activates)
+        .filter((name) => UNIT_PATTERN.test(name));
       const serviceProperties = serviceNames.length
         ? await runCommand(
             "systemctl",
@@ -111,7 +133,6 @@ export class SystemdAdapter implements SchedulerAdapter {
           )
         : { stdout: "", stderr: "", exitCode: 0 };
 
-      const timers = parseBlocks(timerProperties.stdout);
       const services = parseBlocks(serviceProperties.stdout);
       const schedules: ScheduleItem[] = rows.map((row) => {
         const timer = timers.get(row.unit) ?? {};
