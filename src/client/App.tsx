@@ -8,7 +8,8 @@ import type {
   SourceId,
 } from "../shared/types";
 import { fetchOverview, runAction } from "./api";
-import { ConfirmDialog } from "./components/ConfirmDialog";
+import { formatTime } from "./format";
+import { ConfirmDialog, type ActionResult } from "./components/ConfirmDialog";
 import { DetailPanel } from "./components/DetailPanel";
 import { Header } from "./components/Header";
 import { ScheduleTable, type StatusFilter } from "./components/ScheduleTable";
@@ -39,7 +40,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
-  const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
+  const [actionResult, setActionResult] = useState<ActionResult | null>(null);
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setRefreshing(true);
@@ -76,12 +77,6 @@ export default function App() {
     return () => document.removeEventListener("keydown", focusSearch);
   }, []);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timeout = window.setTimeout(() => setToast(null), 4_000);
-    return () => window.clearTimeout(timeout);
-  }, [toast]);
-
   const selectedItem = useMemo(
     () => overview?.schedules.find((item) => item.id === selectedId) ?? null,
     [overview, selectedId],
@@ -95,23 +90,29 @@ export default function App() {
 
   const closeDetail = useCallback(() => setSelectedId(null), []);
 
+  // 누른 뒤에도 창을 닫지 않고 결과나 실패 이유를 창 안에 보인다. 실패한 실행도 상태를 바꾸므로 목록은 어느 쪽이든 다시 읽는다.
   const confirmAction = async () => {
     if (!pending) return;
     setActionBusy(true);
+    setActionResult(null);
     try {
       const response = await runAction(pending.item.id, pending.action);
-      setToast({ message: response.message });
-      setPending(null);
-      await load(true);
+      setActionResult({ ok: true, message: response.message });
     } catch (actionError) {
-      setToast({
-        message: actionError instanceof Error ? actionError.message : "작업을 완료하지 못했습니다.",
-        error: true,
+      setActionResult({
+        ok: false,
+        message: actionError instanceof Error ? actionError.message : "작업을 완료하지 못했습니다. 다시 시도해 주세요.",
       });
     } finally {
       setActionBusy(false);
+      void load(true);
     }
   };
+
+  const closeDialog = useCallback(() => {
+    setPending(null);
+    setActionResult(null);
+  }, []);
 
   return (
     <div className="app-shell">
@@ -120,6 +121,7 @@ export default function App() {
         platform={overview?.platform}
         platforms={overview?.platforms}
         generatedAt={overview?.generatedAt}
+        stale={Boolean(error && overview)}
         refreshing={refreshing}
         theme={theme}
         onRefresh={() => void load()}
@@ -166,6 +168,14 @@ export default function App() {
             <span><AlertCircle size={21} /></span>
             <div><strong>로컬 API에 연결할 수 없습니다</strong><p>{error}</p></div>
             <button type="button" onClick={() => void load()}><RefreshCw size={16} />다시 시도</button>
+          </section>
+        )}
+
+        {error && overview && (
+          <section className="stale-banner" role="alert">
+            <AlertCircle size={17} />
+            <p><strong>{formatTime(overview.generatedAt)}에 받은 목록을 보이고 있습니다.</strong> {error}</p>
+            <button type="button" onClick={() => void load()}><RefreshCw size={15} />다시 시도</button>
           </section>
         )}
 
@@ -218,14 +228,11 @@ export default function App() {
           item={pending.item}
           action={pending.action}
           busy={actionBusy}
-          onCancel={() => setPending(null)}
+          result={actionResult}
+          onCancel={closeDialog}
           onConfirm={() => void confirmAction()}
         />
       )}
-
-      <div className={`toast-region ${toast ? "visible" : ""}`} aria-live="polite" aria-atomic="true">
-        {toast && <div className={toast.error ? "toast error" : "toast"}><span />{toast.message}</div>}
-      </div>
     </div>
   );
 }

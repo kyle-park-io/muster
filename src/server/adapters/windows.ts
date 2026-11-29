@@ -4,7 +4,7 @@ import type {
   ScheduleAction,
   ScheduleItem,
 } from "../../shared/types.js";
-import { commandError, runCommand } from "../command.js";
+import { commandError, isMissingCommand, isTimedOut, runCommand } from "../command.js";
 import type { AdapterSnapshot, SchedulerAdapter } from "./types.js";
 
 export interface WindowsAction {
@@ -214,7 +214,11 @@ export class WindowsTaskAdapter implements SchedulerAdapter {
           status: "error",
           count: 0,
           controllable: false,
-          message: error instanceof Error ? error.message : "Windows 예약 작업을 읽지 못했습니다.",
+          message: isMissingCommand(error)
+            ? "powershell.exe를 찾지 못해 Windows 작업을 읽지 않았습니다. WSL의 Windows 연동이 켜져 있어야 읽습니다(/etc/wsl.conf의 [interop] enabled=true). 사용자 서비스로 실행하면 deploy/install-user-service.sh가 PATH에 powershell.exe 폴더를 넣습니다."
+            : isTimedOut(error)
+              ? "Windows 작업 스케줄러가 45초 안에 답하지 않아 Windows 작업을 읽지 않았습니다. 잠시 뒤 새로고침을 눌러 주세요."
+              : error instanceof Error ? error.message : "Windows 예약 작업을 읽지 못했습니다.",
         },
         schedules: [],
       };

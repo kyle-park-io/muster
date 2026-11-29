@@ -67,6 +67,8 @@ export function SourceStrip({
     }];
   });
   const visibleTotal = environmentSources.reduce((sum, source) => sum + source.count, 0);
+  // 점의 색과 툴팁만으로는 휴대폰에서 이유를 볼 수 없다. 읽지 못한 소스는 이유와 채우는 법을 글로 보인다.
+  const unreadable = environmentSources.filter((source) => source.status === "error" || source.status === "unavailable");
 
   return (
     <section className="filter-stack" aria-label="스케줄 분류">
@@ -127,6 +129,20 @@ export function SourceStrip({
           );
         })}
       </nav>
+
+      {unreadable.length > 0 && (
+        <ul className="source-notices" aria-label="읽지 못한 소스">
+          {unreadable.map((source) => (
+            <li className={source.status} key={`${source.environment}:${source.id}`}>
+              <i aria-hidden="true" />
+              <div>
+                <strong>{environmentNames[source.environment]} · {source.name}</strong>
+                <p>{source.message}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

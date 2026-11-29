@@ -1,5 +1,6 @@
 import { Moon, RefreshCw, Sun } from "lucide-react";
 import type { PlatformInfo } from "../../shared/types";
+import { formatTime } from "../format";
 import { BrandMark } from "./BrandMark";
 
 interface HeaderProps {
@@ -7,6 +8,8 @@ interface HeaderProps {
   platform?: PlatformInfo;
   platforms?: PlatformInfo[];
   generatedAt?: string;
+  // 마지막 새로고침이 실패해 앞서 받은 목록을 보이는 중이다.
+  stale: boolean;
   refreshing: boolean;
   theme: "dark" | "light";
   onRefresh: () => void;
@@ -18,6 +21,7 @@ export function Header({
   platform,
   platforms,
   generatedAt,
+  stale,
   refreshing,
   theme,
   onRefresh,
@@ -34,14 +38,14 @@ export function Header({
       </div>
 
       <div className="header-status" aria-label="연결 상태">
-        <span className="live-dot" />
+        <span className={`live-dot ${stale || !generatedAt ? "off" : ""}`} />
         <span className={`header-platform platform-${platform?.id || "unknown"}`}>
           {platforms?.map((item) => item.label).join(" + ") || platform?.label || "Local"}
         </span>
         <span className="header-divider" />
         <span className="host-name">{hostname || "local"}</span>
         <span className="header-divider" />
-        <span>{generatedAt ? "방금 동기화" : "연결 중"}</span>
+        <span>{!generatedAt ? "연결 중" : stale ? "연결 끊김" : `${formatTime(generatedAt)} 동기화`}</span>
       </div>
 
       <div className="header-actions">

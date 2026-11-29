@@ -177,7 +177,14 @@ describe("예제 데이터", () => {
       "claude:windows": "unavailable",
       "claude:wsl": "unavailable",
     });
-    for (const source of data.sources) expect(source.message, source.id).not.toBe("");
+    // 없는 것은 정상 상태의 하나다. 소스마다 무엇이 없고 어떻게 채우는지 쓴다.
+    const message = Object.fromEntries(data.sources.map((source) => [`${source.id}:${source.environment}`, source.message]));
+    expect(message["systemd-user:wsl"]).toContain("로그인한 사용자로 Muster를 실행해 주세요");
+    expect(message["systemd-system:wsl"]).toContain("[boot] systemd=true");
+    expect(message["cron:wsl"]).toContain("cron 패키지");
+    expect(message["windows-task:windows"]).toContain("45초 안에 답하지 않아");
+    expect(message["claude:windows"]).toContain("Windows 사용자 폴더를 찾지 못해");
+    expect(message["codex:wsl"]).toContain("폴더가 생기고, 그때부터 읽습니다");
   });
 
   it("파일이 있는 폴더에는 넣지 않고, 진짜 muster의 포트로는 켜지 않는다", async () => {

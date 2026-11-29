@@ -57,7 +57,9 @@ export class AgentAdapter implements SchedulerAdapter {
           status: "unavailable",
           count: 0,
           controllable: false,
-          message: `${this.environment === "windows" ? "Windows" : this.environment === "wsl" ? "WSL" : "로컬"} ${this.label} 디렉터리를 찾지 못했습니다.`,
+          message: basePath
+            ? `${this.environment === "windows" ? "Windows" : this.environment === "wsl" ? "WSL" : "로컬"} ${this.label} 폴더(${basePath})가 없습니다. 이 환경에서 ${this.label}를 쓰기 시작하면 폴더가 생기고, 그때부터 읽습니다.`
+            : `Windows 사용자 폴더를 찾지 못해 ${this.label} 폴더를 읽지 않았습니다. WSL에서 powershell.exe를 실행할 수 있어야 찾습니다.`,
         },
         schedules: [],
       };

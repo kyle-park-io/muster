@@ -5,7 +5,7 @@ import type {
   ScheduleAction,
   ScheduleItem,
 } from "../../shared/types.js";
-import { commandError, runCommand } from "../command.js";
+import { commandError, isMissingCommand, runCommand } from "../command.js";
 import type { AdapterSnapshot, SchedulerAdapter } from "./types.js";
 
 const PAUSED_PREFIX = "# muster:paused:";
@@ -133,7 +133,9 @@ export class CronAdapter implements SchedulerAdapter {
           status: "error",
           count: 0,
           controllable: true,
-          message: error instanceof Error ? error.message : "crontab을 읽지 못했습니다.",
+          message: isMissingCommand(error)
+            ? "crontab 명령이 없어 cron 작업을 읽지 않았습니다. cron을 쓰려면 배포판의 cron 패키지(Debian과 Ubuntu는 cron)를 설치해 주세요."
+            : error instanceof Error ? error.message : "crontab을 읽지 못했습니다.",
         },
         schedules: [],
       };

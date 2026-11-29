@@ -68,7 +68,7 @@ linger(`loginctl enable-linger`)도 켭니다. 비밀번호가 필요하면 실�
 |---|---|
 | [`src/`](src/) | 모든 소스 코드 |
 | &nbsp;&nbsp;&nbsp;&nbsp;[`client/`](src/client/) | 브라우저 대시보드(React). App.tsx가 최상위이고 main.tsx가 화면에 붙인다 |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[`components/`](src/client/components/) | 화면 부품. Header, Summary, SourceStrip, ScheduleTable, Timeline, DetailPanel, ConfirmDialog, BrandMark. 둘은 테스트가 있다 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[`components/`](src/client/components/) | 화면 부품. Header, Summary, SourceStrip, ScheduleTable, Timeline, DetailPanel, ConfirmDialog, BrandMark. ConfirmDialog, DetailPanel, ScheduleTable, SourceStrip, Summary는 테스트가 있다 |
 | &nbsp;&nbsp;&nbsp;&nbsp;[`server/`](src/server/) | 127.0.0.1에서 도는 로컬 API(Fastify). 작업 목록을 읽고 제어한다 |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[`adapters/`](src/server/adapters/) | 소스마다 어댑터 하나. systemd, cron, Windows 작업 스케줄러, Codex와 Claude 스케줄. 공통 인터페이스는 types.ts |
 | &nbsp;&nbsp;&nbsp;&nbsp;[`shared/`](src/shared/) | 클라이언트와 서버가 함께 쓰는 요청과 응답 타입(types.ts) |

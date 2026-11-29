@@ -5,7 +5,7 @@ import type {
   ScheduleItem,
   SourceId,
 } from "../../shared/types.js";
-import { commandError, runCommand } from "../command.js";
+import { commandError, isMissingCommand, runCommand } from "../command.js";
 import type { AdapterSnapshot, SchedulerAdapter } from "./types.js";
 
 interface TimerRow {
@@ -50,6 +50,21 @@ function execLabel(raw = ""): string {
   const argv = raw.match(/argv\[\]=([^;}]*)/)?.[1]?.trim();
   const path = raw.match(/path=([^;}]*)/)?.[1]?.trim();
   return argv || path || "";
+}
+
+// timer를 읽지 못한 이유와, 읽게 하려면 할 일.
+function readFailure(error: unknown, user: boolean): string {
+  const detail = error instanceof Error ? error.message : "";
+  if (isMissingCommand(error)) {
+    return "systemctl 명령이 없어 timer를 읽지 않았습니다. systemd를 쓰는 Linux나, /etc/wsl.conf에 [boot] systemd=true를 넣은 WSL에서 읽습니다.";
+  }
+  if (/not been booted with systemd/i.test(detail)) {
+    return `systemd가 켜져 있지 않아 timer를 읽지 않았습니다. WSL이면 /etc/wsl.conf에 [boot] systemd=true를 넣고 Windows에서 wsl --shutdown을 실행한 뒤 WSL을 다시 열어 주세요. systemctl 오류: ${detail}`;
+  }
+  if (user && /user scope bus|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS/i.test(detail)) {
+    return `사용자 systemd에 연결하지 못해 사용자 timer를 읽지 않았습니다. 로그인한 사용자로 Muster를 실행해 주세요. sudo로 실행하면 사용자 세션이 없습니다. systemctl 오류: ${detail}`;
+  }
+  return detail || "systemd를 읽지 못했습니다.";
 }
 
 function displayText(value: string): string {
@@ -198,7 +213,7 @@ export class SystemdAdapter implements SchedulerAdapter {
           status: "error",
           count: 0,
           controllable: this.user,
-          message: error instanceof Error ? error.message : "systemd를 읽지 못했습니다.",
+          message: readFailure(error, this.user),
         },
         schedules: [],
       };

@@ -135,7 +135,7 @@ export function ScheduleTable({
                 <td>
                   <div className="next-run">
                     <strong>{relativeDate(item.nextRun)}</strong>
-                    <small>{formatDate(item.nextRun)}</small>
+                    {item.nextRun && <small>{formatDate(item.nextRun)}</small>}
                   </div>
                 </td>
                 <td>
@@ -157,8 +157,17 @@ export function ScheduleTable({
       {!filtered.length && (
         <div className="empty-list">
           <span><Filter size={20} /></span>
-          <strong>조건에 맞는 스케줄이 없습니다</strong>
-          <p>검색어나 필터를 바꿔보세요.</p>
+          {schedules.length ? (
+            <>
+              <strong>조건에 맞는 스케줄이 없습니다</strong>
+              <p>검색어나 필터를 바꿔 보세요.</p>
+            </>
+          ) : (
+            <>
+              <strong>등록된 스케줄이 없습니다</strong>
+              <p>systemd timer, crontab, Windows 작업 스케줄러에 작업을 등록하면 30초 안에 이 목록에 나옵니다.</p>
+            </>
+          )}
         </div>
       )}
     </section>

@@ -82,6 +82,16 @@ function spawnCommand(
   });
 }
 
+// 명령 자체가 없을 때(spawn의 ENOENT). 어댑터는 이때 무엇을 깔면 읽는지 알린다.
+export function isMissingCommand(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return (error as NodeJS.ErrnoException).code === "ENOENT" || /\bENOENT\b/.test(error.message);
+}
+
+export function isTimedOut(error: unknown): boolean {
+  return error instanceof Error && error.message.includes("제한 시간을 초과했습니다");
+}
+
 export function commandError(result: CommandResult): string {
   return result.stderr.trim() || result.stdout.trim() || "명령 실행에 실패했습니다.";
 }

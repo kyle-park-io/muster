@@ -71,4 +71,25 @@ describe("SourceStrip", () => {
     fireEvent.click(screen.getByRole("button", { name: /^WSL 12$/ }));
     expect(onEnvironmentSelect).toHaveBeenCalledWith("wsl");
   });
+
+  it("읽지 못한 소스는 점의 툴팁만이 아니라 이유를 글로 보인다", () => {
+    render(
+      <SourceStrip
+        sources={[
+          ...sources,
+          { ...source("cron", "wsl", 0), status: "error", message: "crontab 명령이 없어 cron 작업을 읽지 않았습니다." },
+          { ...source("claude", "linux", 0), status: "unavailable", message: "Claude 폴더가 없습니다." },
+        ]}
+        selectedSource="all"
+        selectedEnvironment="wsl"
+        onSourceSelect={vi.fn()}
+        onEnvironmentSelect={vi.fn()}
+      />,
+    );
+
+    const notices = screen.getByRole("list", { name: "읽지 못한 소스" });
+    expect(notices.textContent).toContain("crontab 명령이 없어 cron 작업을 읽지 않았습니다.");
+    // 고른 환경(WSL) 밖의 소스는 보이지 않는다.
+    expect(notices.textContent).not.toContain("Claude 폴더가 없습니다.");
+  });
 });
