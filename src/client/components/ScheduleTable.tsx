@@ -22,6 +22,12 @@ const statuses: { id: StatusFilter; label: string }[] = [
   { id: "failed", label: "실패" },
 ];
 
+const columns = ["이름", "소스", "상태", "주기", "다음 실행"] as const;
+
+function CellLabel({ children }: { children: string }) {
+  return <span className="cell-label">{children}</span>;
+}
+
 function StateBadge({ state }: { state: ScheduleState }) {
   return (
     <span className={`state-badge state-${state}`}>
@@ -96,22 +102,23 @@ export function ScheduleTable({
         </button>
       </div>
 
+      {/* 목록 칸이 표보다 좁으면 styles.css의 @container schedules 규칙이 줄마다 카드로 쌓는다. 표 요소의 display를
+          바꾸면 화면 읽기 프로그램이 표로 읽지 않던 브라우저가 있어 역할을 적어 둔다. 카드에서는 열 머리글이 보이지 않으니
+          칸마다 열 이름(cell-label)을 붙이고, 넓은 화면에서는 그 이름을 숨긴다. */}
       <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">이름</th>
-              <th scope="col">소스</th>
-              <th scope="col">상태</th>
-              <th scope="col">주기</th>
-              <th scope="col">다음 실행</th>
-              <th scope="col"><span className="sr-only">상세 보기</span></th>
+        <table className="schedule-table" role="table" aria-labelledby="schedules-heading">
+          <thead role="rowgroup">
+            <tr role="row">
+              {columns.map((column) => (
+                <th scope="col" role="columnheader" key={column}>{column}</th>
+              ))}
+              <th scope="col" role="columnheader"><span className="sr-only">상세 보기</span></th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {filtered.map((item) => (
-              <tr key={item.id}>
-                <td className="name-cell">
+              <tr role="row" key={item.id}>
+                <td role="cell" className="name-cell">
                   <button type="button" onClick={() => onSelect(item)}>
                     <span className={`source-glyph source-${item.source}`} aria-hidden="true">
                       {item.source.startsWith("systemd") ? "S" : item.source === "cron" ? "C" : "A"}
@@ -122,7 +129,8 @@ export function ScheduleTable({
                     </span>
                   </button>
                 </td>
-                <td>
+                <td role="cell">
+                  <CellLabel>{columns[1]}</CellLabel>
                   <span className="source-origin">
                     <span className={`environment-badge environment-${item.environment}`}>
                       {environmentNames[item.environment]}
@@ -130,15 +138,22 @@ export function ScheduleTable({
                     <span className="source-name">{sourceNames[item.source]}</span>
                   </span>
                 </td>
-                <td><StateBadge state={item.state} /></td>
-                <td><code className="schedule-code">{item.schedule}</code></td>
-                <td>
+                <td role="cell">
+                  <CellLabel>{columns[2]}</CellLabel>
+                  <StateBadge state={item.state} />
+                </td>
+                <td role="cell">
+                  <CellLabel>{columns[3]}</CellLabel>
+                  <code className="schedule-code">{item.schedule}</code>
+                </td>
+                <td role="cell">
+                  <CellLabel>{columns[4]}</CellLabel>
                   <div className="next-run">
                     <strong>{relativeDate(item.nextRun)}</strong>
                     {item.nextRun && <small>{formatDate(item.nextRun)}</small>}
                   </div>
                 </td>
-                <td>
+                <td role="cell" className="action-cell">
                   <button
                     className="row-action"
                     type="button"

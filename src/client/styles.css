@@ -253,8 +253,9 @@ kbd { padding: 3px 5px; border: 1px solid var(--line); border-radius: 4px; color
 .status-tabs button.selected { color: var(--text); background: var(--panel-raised); box-shadow: 0 1px 2px rgba(0,0,0,0.16); }
 .filter-button { height: 34px; padding: 0 10px; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 7px; color: var(--text-soft); background: var(--panel); font-size: 10px; }
 
+.schedules-panel { container: schedules / inline-size; }
 .table-scroll { position: relative; overflow-x: auto; }
-table { width: 100%; min-width: 930px; border-collapse: collapse; table-layout: fixed; }
+.schedule-table { width: 100%; min-width: 930px; border-collapse: collapse; table-layout: fixed; }
 th { height: 37px; padding: 0 13px; text-align: left; color: var(--text-dim); background: color-mix(in srgb, var(--panel) 80%, var(--bg)); border-bottom: 1px solid var(--line); font-size: 9px; font-weight: 540; }
 th:first-child, td:first-child { padding-left: 22px; width: 28%; }
 th:nth-child(2) { width: 12%; }
@@ -287,6 +288,39 @@ tbody tr:last-child td { border-bottom: 0; }
 .next-run small { color: var(--text-dim); font-size: 9px; }
 .row-action { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 6px; color: var(--text-dim); background: transparent; }
 .row-action:hover { color: var(--text); background: var(--panel-raised); }
+.cell-label { display: none; }
+
+/* 목록 칸이 표의 최소 너비(930px)보다 좁으면 줄마다 카드 하나로 쌓는다. 이름 칸이 카드 제목, 「상세 보기」 버튼이
+   제목 오른쪽, 나머지 칸은 열 이름과 값을 한 줄씩 둔다. 열 머리글은 화면에서만 숨기고 화면 읽기 프로그램에는 남긴다.
+   좁은 칸에서 글을 자르지 않고 줄을 바꾼다(writing-guides design/general/visual-design.md 3절). */
+@container schedules (max-width: 929px) {
+  .schedule-table { min-width: 0; table-layout: auto; }
+  .schedule-table, .schedule-table tbody, .schedule-table td { display: block; }
+  .schedule-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .schedule-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 8px; padding: 14px 12px 14px 16px; border-bottom: 1px solid var(--line); }
+  .schedule-table tbody tr:last-child { border-bottom: 0; }
+  .schedule-table td, .schedule-table td:first-child { width: auto; height: auto; padding: 0; border-bottom: 0; }
+  .schedule-table td:not(.name-cell, .action-cell) { grid-column: 1 / -1; display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; gap: 10px; margin-left: 40px; padding-top: 9px; }
+  .schedule-table .action-cell { grid-column: 2; grid-row: 1; }
+  .schedule-table .cell-label { display: block; color: var(--text-dim); font-size: 9px; }
+  .schedule-table .name-cell strong, .schedule-table .name-cell small { white-space: normal; overflow-wrap: anywhere; }
+  .schedule-table .source-origin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .schedule-table .schedule-code { justify-self: start; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .schedule-table .next-run { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; }
+}
+
+/* 태블릿 폭에서는 카드의 칸 넷을 한 줄에 놓아 카드 높이를 줄인다. 열 이름은 값 위에 둔다. */
+@container schedules (min-width: 600px) and (max-width: 929px) {
+  .schedule-table tr { grid-template-columns: 40px repeat(4, minmax(0, 1fr)) auto; column-gap: 12px; }
+  .schedule-table .name-cell { grid-column: 1 / 6; }
+  .schedule-table .action-cell { grid-column: 6; }
+  .schedule-table td:not(.name-cell, .action-cell) { grid-row: 2; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 4px; margin-left: 0; padding-top: 11px; }
+  .schedule-table td:nth-child(2) { grid-column: 2; }
+  .schedule-table td:nth-child(3) { grid-column: 3; }
+  .schedule-table td:nth-child(4) { grid-column: 4; }
+  .schedule-table td:nth-child(5) { grid-column: 5; }
+}
+
 .empty-list { min-height: 190px; display: grid; place-content: center; justify-items: center; text-align: center; }
 .empty-list > span { width: 39px; height: 39px; display: grid; place-items: center; margin-bottom: 10px; border-radius: 9px; color: var(--text-dim); background: var(--panel-raised); }
 .empty-list strong { font-size: 12px; }
