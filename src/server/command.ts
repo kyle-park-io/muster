@@ -8,10 +8,37 @@ export interface CommandResult {
   exitCode: number;
 }
 
+export interface CommandOptions {
+  input?: string;
+  timeoutMs?: number;
+}
+
+export type CommandRunner = (
+  command: string,
+  args: string[],
+  options: CommandOptions,
+) => Promise<CommandResult>;
+
+// 어댑터가 밖의 명령(systemctl, crontab, powershell.exe)을 부르는 길은 이 함수 하나다.
+// 예제 모드(MUSTER_EXAMPLES)는 setCommandRunner로 이 길을 가짜 실행기로 바꿔, 진짜 명령을 하나도 실행하지 않는다.
+let runner: CommandRunner = spawnCommand;
+
+export function setCommandRunner(next: CommandRunner): void {
+  runner = next;
+}
+
 export function runCommand(
   command: string,
   args: string[],
-  options: { input?: string; timeoutMs?: number } = {},
+  options: CommandOptions = {},
+): Promise<CommandResult> {
+  return runner(command, args, options);
+}
+
+function spawnCommand(
+  command: string,
+  args: string[],
+  options: CommandOptions,
 ): Promise<CommandResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {

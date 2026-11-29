@@ -1,9 +1,6 @@
 import { homedir } from "node:os";
-import { join } from "node:path";
 import type { PlatformId } from "../shared/types.js";
 import { runCommand } from "./command.js";
-
-let cachedWindowsHome: Promise<string | null> | null = null;
 
 async function findWindowsHome(platform: PlatformId): Promise<string | null> {
   if (platform === "windows") return homedir();
@@ -26,15 +23,11 @@ async function findWindowsHome(platform: PlatformId): Promise<string | null> {
   return wslPathResult.stdout.trim() || null;
 }
 
-export function windowsUserHome(platform: PlatformId): Promise<string | null> {
-  cachedWindowsHome ??= findWindowsHome(platform).catch(() => null);
-  return cachedWindowsHome;
-}
-
-export async function windowsAgentHome(
-  platform: PlatformId,
-  directory: ".claude" | ".codex",
-): Promise<string | null> {
-  const home = await windowsUserHome(platform);
-  return home ? join(home, directory) : null;
+// Windows 사용자 폴더는 어댑터 목록마다 한 번만 찾는다. 목록을 새로 만들면(예제 시험이 저장소를 바꿀 때) 다시 찾는다.
+export function windowsHomeFinder(platform: PlatformId): () => Promise<string | null> {
+  let cached: Promise<string | null> | null = null;
+  return () => {
+    cached ??= findWindowsHome(platform).catch(() => null);
+    return cached;
+  };
 }

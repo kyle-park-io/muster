@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Run after a fresh clone, or to put the example data back to its first state. The name and role follow
+# GitHub's Scripts to Rule Them All (script/setup). It installs the dependencies, builds the screen, and
+# recreates the example store in .work/examples/ that script/server reads instead of the real
+# systemctl, crontab and powershell.exe.
+#   script/setup             example timers, cron entries, Windows tasks and agent schedules
+#   script/setup --empty     every source answers, but nothing is registered
+#   script/setup --failing   no source can be read (no systemd bus, no crontab, no Windows interop)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+case "${1:-}" in
+  "") kind=examples ;;
+  --empty) kind=empty ;;
+  --failing) kind=failing ;;
+  *) echo "Usage: script/setup [--empty | --failing]" >&2; exit 2 ;;
+esac
+for tool in node pnpm; do
+  if ! command -v "$tool" >/dev/null; then
+    echo "$tool is not on PATH. Install Node.js 24 or newer and run corepack enable (README, Getting started), then run this again." >&2
+    exit 1
+  fi
+done
+
+pnpm install --frozen-lockfile --silent
+pnpm -s build >/dev/null
+
+# The example store is ours alone: remove it and write it again, so the times count back from now.
+dir=.work/examples
+rm -rf "$dir"
+node_modules/.bin/tsx src/server/examples/seed.ts "$dir" "$kind"

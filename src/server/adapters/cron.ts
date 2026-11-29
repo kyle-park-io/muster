@@ -22,6 +22,11 @@ function fingerprint(value: string): string {
   return createHash("sha256").update(value).digest("hex").slice(0, 16);
 }
 
+// 끈 cron 행. 원본 행을 base64url로 담아 다시 켤 때 그대로 되돌린다.
+export function pausedCronLine(raw: string): string {
+  return `${PAUSED_PREFIX}${fingerprint(raw)}:${Buffer.from(raw).toString("base64url")}`;
+}
+
 function parseLine(line: string): Omit<CronEntry, "hash" | "raw" | "enabled"> | null {
   const trimmed = line.trim();
   if (!trimmed || trimmed.startsWith("#") || /^[A-Za-z_][A-Za-z0-9_]*=/.test(trimmed)) {
@@ -155,9 +160,7 @@ export class CronAdapter implements SchedulerAdapter {
     }
 
     const lines = content.replace(/\n$/, "").split("\n");
-    const replacement = shouldEnable
-      ? entry.raw
-      : `${PAUSED_PREFIX}${entry.hash}:${Buffer.from(entry.raw).toString("base64url")}`;
+    const replacement = shouldEnable ? entry.raw : pausedCronLine(entry.raw);
     const nextLines = lines.map((line) => {
       if (shouldEnable && line.startsWith(`${PAUSED_PREFIX}${entry.hash}:`)) return replacement;
       if (!shouldEnable && line === entry.raw) return replacement;

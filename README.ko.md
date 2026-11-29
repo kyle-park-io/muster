@@ -24,6 +24,11 @@ Claude의 로컬 저장 형식도 공개된 제어 계약이 확인된 범위에
 
 ## 시작하기
 
+실제 스케줄러 없이 예제 데이터로 화면을 보려면 `script/server`를 실행하고 `http://127.0.0.1:4331`을
+엽니다. `script/server --empty`는 모든 소스에 등록된 작업이 없는 상태를, `script/server --failing`은 어느
+소스도 읽지 못한 상태를 보입니다. 예제 모드는 systemctl, crontab, powershell.exe를 부르지 않고, 켜기와 끄기와
+지금 실행은 `.work/examples/store.json`만 바꿉니다.
+
 Node.js 24 이상을 권장합니다.
 
 ```bash
@@ -67,7 +72,9 @@ linger(`loginctl enable-linger`)도 켭니다. 비밀번호가 필요하면 실�
 | &nbsp;&nbsp;&nbsp;&nbsp;[`server/`](src/server/) | 127.0.0.1에서 도는 로컬 API(Fastify). 작업 목록을 읽고 제어한다 |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[`adapters/`](src/server/adapters/) | 소스마다 어댑터 하나. systemd, cron, Windows 작업 스케줄러, Codex와 Claude 스케줄. 공통 인터페이스는 types.ts |
 | &nbsp;&nbsp;&nbsp;&nbsp;[`shared/`](src/shared/) | 클라이언트와 서버가 함께 쓰는 요청과 응답 타입(types.ts) |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[`examples/`](src/server/examples/) | `script/server`의 예제 모드. 예제 저장소(store.ts), systemctl, crontab, powershell.exe 대신 답하는 가짜 실행기(runner.ts), 화면 상태를 모두 만드는지 보는 시험 |
 | [`deploy/`](deploy/) | 로컬 API를 사용자 systemd 서비스로 실행하는 `install-user-service.sh` |
+| [`script/`](script/) | `setup`은 빌드하고 `.work/examples/`에 예제 저장소를 쓰고, `server`는 그 저장소로 127.0.0.1:4331에서 Muster를 실행한다 |
 | [`index.html`](index.html) | Vite가 읽어 클라이언트를 붙이는 페이지 틀 |
 | [`vite.config.ts`](vite.config.ts) | Vite 설정. 개발 서버 4317번 포트, /api는 4318번 로컬 API로 넘기고, 클라이언트 빌드는 dist/client로 낸다 |
 

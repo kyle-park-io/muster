@@ -7,18 +7,18 @@ import type {
 import { commandError, runCommand } from "../command.js";
 import type { AdapterSnapshot, SchedulerAdapter } from "./types.js";
 
-interface WindowsAction {
+export interface WindowsAction {
   Execute?: string | null;
   Arguments?: string | null;
 }
 
-interface WindowsTrigger {
+export interface WindowsTrigger {
   Type?: string | null;
   StartBoundary?: string | null;
   Interval?: string | null;
 }
 
-interface WindowsTask {
+export interface WindowsTask {
   TaskName: string;
   TaskPath: string;
   State: string;
@@ -32,7 +32,7 @@ interface WindowsTask {
   LastTaskResult?: number | null;
 }
 
-interface WindowsTaskPayload {
+export interface WindowsTaskPayload {
   CurrentUser: string;
   Tasks: WindowsTask[] | WindowsTask | null;
 }

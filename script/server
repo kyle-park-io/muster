@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Run Muster with example data and no real scheduler. The name and role follow GitHub's Scripts to Rule
+# Them All (script/server). Nothing here calls systemctl, journalctl, crontab or powershell.exe: turning
+# a job on or off, or running it, changes only .work/examples/store.json. The example times count back
+# from the moment script/setup writes them, so this recreates the store every time.
+#   script/server             example data
+#   script/server --empty     every source answers, but nothing is registered
+#   script/server --failing   no source can be read
+# The screen and its API share one address, MUSTER_PORT (default 127.0.0.1:4331). The real Muster
+# service keeps 4318, and example mode refuses that port.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+script/setup "$@"
+port="${MUSTER_PORT:-4331}"
+echo "Open http://127.0.0.1:$port in your browser. Press Ctrl+C to stop."
+MUSTER_EXAMPLES=.work/examples MUSTER_PORT="$port" NODE_ENV=production exec node_modules/.bin/tsx src/server/index.ts
