@@ -74,6 +74,7 @@ linger(`loginctl enable-linger`)도 켭니다. 비밀번호가 필요하면 실�
 | &nbsp;&nbsp;&nbsp;&nbsp;[`shared/`](src/shared/) | 클라이언트와 서버가 함께 쓰는 요청과 응답 타입(types.ts) |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[`examples/`](src/server/examples/) | `script/server`의 예제 모드. 예제 저장소(store.ts), systemctl, crontab, powershell.exe 대신 답하는 가짜 실행기(runner.ts), 화면 상태를 모두 만드는지 보는 시험 |
 | [`deploy/`](deploy/) | 로컬 API를 사용자 systemd 서비스로 실행하는 `install-user-service.sh` |
+| [`public/`](public/) | 파비콘, 앱 아이콘, 웹 매니페스트. kyle-design-systems `brand/kyle-mark/icons/`의 사본이다(그 리포지토리 결정 0013). Vite가 `dist/client/` 맨 위로 복사한다 |
 | [`script/`](script/) | `setup`은 빌드하고 `.work/examples/`에 예제 저장소를 쓰고, `server`는 그 저장소로 127.0.0.1:4331에서 Muster를 실행한다 |
 | [`index.html`](index.html) | Vite가 읽어 클라이언트를 붙이는 페이지 틀 |
 | [`vite.config.ts`](vite.config.ts) | Vite 설정. 개발 서버 4317번 포트, /api는 4318번 로컬 API로 넘기고, 클라이언트 빌드는 dist/client로 낸다 |
@@ -106,4 +107,4 @@ Geist Mono로 표시합니다.
 
 ## 라이선스
 
-읽기 위해 공개한 레포입니다. 모든 권리는 Kyle Park에게 있습니다.
+읽기 위해 공개한 리포지토리입니다. 모든 권리는 Kyle Park에게 있습니다.

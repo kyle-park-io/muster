@@ -77,6 +77,7 @@ Paths are counted from the repo root.
 | &nbsp;&nbsp;&nbsp;&nbsp;[`shared/`](src/shared/) | Request and response types used by both client and server (types.ts) |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[`examples/`](src/server/examples/) | Example mode for `script/server`: the example store (store.ts), the fake runner that answers instead of systemctl, crontab and powershell.exe (runner.ts), and the test that checks every screen state |
 | [`deploy/`](deploy/) | `install-user-service.sh`, which runs the local API as a user systemd service |
+| [`public/`](public/) | Favicon, app icons and web manifest, copied from kyle-design-systems `brand/kyle-mark/icons/` (its decision 0013). Vite copies them to the root of `dist/client/` |
 | [`script/`](script/) | `setup` builds and writes the example store into `.work/examples/`, `server` then runs Muster on it at 127.0.0.1:4331 |
 | [`index.html`](index.html) | Page shell that Vite loads and mounts the client into |
 | [`vite.config.ts`](vite.config.ts) | Vite setup. Dev server on port 4317, /api proxied to the local API on 4318, client build into dist/client |
