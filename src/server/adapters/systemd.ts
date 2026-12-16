@@ -142,7 +142,7 @@ export class SystemdAdapter implements SchedulerAdapter {
             this.args(
               "show",
               ...serviceNames,
-              "--property=Id,Result,ExecStart",
+              "--property=Id,Result,ExecStart,ExecMainStartTimestamp",
               "--no-pager",
             ),
           )
@@ -168,11 +168,15 @@ export class SystemdAdapter implements SchedulerAdapter {
           schedule: calendarLabel(timer),
           nextRun: toIso(row.next),
           lastRun: toIso(row.last),
+          // Result is "success" by default for a service that has not run since the manager started
+          // (systemd.exec(5): ExecMainStartTimestamp stays empty until the main process starts). On 2026-12-16
+          // a manager restart made a heartbeat that had failed since 12-04 read as a success, so an empty
+          // start time means the result is not known.
           lastResult:
-            service.Result === "success"
-              ? "success"
-              : service.Result === "failed"
-                ? "failure"
+            service.Result === "failed"
+              ? "failure"
+              : service.Result === "success" && service.ExecMainStartTimestamp
+                ? "success"
                 : "unknown",
           command: execLabel(service.ExecStart),
           controlHint: this.user
