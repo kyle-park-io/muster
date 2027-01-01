@@ -44,6 +44,14 @@ describe("ServiceList", () => {
     expect(screen.queryByText("실행 중")).toBeNull();
   });
 
+  it("자동으로 켜지게 해 둔 서비스를 systemctl stop으로 멈췄으면 켜기를 보인다", () => {
+    const onAction = vi.fn();
+    const stopped: ScheduleItem = { ...service, state: "paused" };
+    render(<ServiceList services={[stopped]} onSelect={vi.fn()} onAction={onAction} />);
+    fireEvent.click(screen.getByRole("button", { name: "example-calendar 켜기" }));
+    expect(onAction).toHaveBeenCalledWith(stopped, "enable");
+  });
+
   it("꺼진 서비스는 링크 대신 주소만 보이고, 켤 수 없는 서비스에는 버튼이 없다", () => {
     render(<ServiceList services={[{ ...service, state: "paused", enabled: false, controllable: false }]} onSelect={vi.fn()} onAction={vi.fn()} />);
     expect(screen.queryByRole("link")).toBeNull();

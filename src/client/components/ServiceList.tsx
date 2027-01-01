@@ -1,6 +1,6 @@
 import { ChevronRight, ExternalLink } from "lucide-react";
 import type { ScheduleAction, ScheduleItem } from "../../shared/types";
-import { formatDate, serviceStatus } from "../format";
+import { formatDate, isOn, serviceStatus } from "../format";
 
 interface ServiceListProps {
   services: ScheduleItem[];
@@ -38,10 +38,10 @@ export function ServiceList({ services, onSelect, onAction }: ServiceListProps) 
                   <button
                     className="service-toggle"
                     type="button"
-                    onClick={() => onAction(item, item.enabled || item.state !== "paused" ? "disable" : "enable")}
-                    aria-label={`${item.name} ${item.enabled || item.state !== "paused" ? "끄기" : "켜기"}`}
+                    onClick={() => onAction(item, isOn(item) ? "disable" : "enable")}
+                    aria-label={`${item.name} ${isOn(item) ? "끄기" : "켜기"}`}
                   >
-                    {item.enabled || item.state !== "paused" ? "끄기" : "켜기"}
+                    {isOn(item) ? "끄기" : "켜기"}
                   </button>
                 )}
                 <button className="row-action" type="button" onClick={() => onSelect(item)} aria-label={`${item.name} 상세 보기`}>

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import type { LogsResponse, ScheduleAction, ScheduleItem } from "../../shared/types";
 import { fetchLogs } from "../api";
-import { environmentNames, formatDate, serviceStatus, sourceNames, stateNames } from "../format";
+import { environmentNames, formatDate, isOn, serviceStatus, sourceNames, stateNames } from "../format";
 
 interface DetailPanelProps {
   item: ScheduleItem;
@@ -21,7 +21,7 @@ interface DetailPanelProps {
 
 export function DetailPanel({ item, onClose, onAction }: DetailPanelProps) {
   const status = item.service ? serviceStatus(item) : { text: stateNames[item.state], tone: item.state };
-  const on = item.enabled || Boolean(item.service && item.state !== "paused");
+  const on = isOn(item);
   const [logs, setLogs] = useState<LogsResponse | null>(null);
   const [loadingLogs, setLoadingLogs] = useState(true);
   const panel = useRef<HTMLElement>(null);

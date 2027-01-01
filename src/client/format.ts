@@ -44,6 +44,11 @@ export function serviceStatus(item: ScheduleItem): { text: string; tone: Schedul
   return { text: stateNames[item.state], tone: item.state };
 }
 
+// 누를 단추가 끄기인지. 서비스는 자동으로 켜지게 해 두었어도 systemctl stop으로 멈춰 있을 수 있어 지금 상태로 정한다.
+export function isOn(item: ScheduleItem): boolean {
+  return item.service ? item.state !== "paused" : item.enabled;
+}
+
 export function formatDate(value: string | null): string {
   return value ? fullFormatter.format(new Date(value)) : "예정 없음";
 }
