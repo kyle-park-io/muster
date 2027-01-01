@@ -7,6 +7,15 @@ import type {
 } from "../../shared/types.js";
 import { commandError, isMissingCommand, runCommand } from "../command.js";
 import type { AdapterSnapshot, SchedulerAdapter } from "./types.js";
+import {
+  isLongRunning,
+  SELF_UNIT,
+  SERVICE_PROPERTIES,
+  serviceInfo,
+  serviceState,
+  startedAt,
+  type UnitProperties,
+} from "./user-services.js";
 
 interface TimerRow {
   next: number | null;
@@ -14,8 +23,6 @@ interface TimerRow {
   unit: string;
   activates: string;
 }
-
-type UnitProperties = Record<string, string>;
 
 const UNIT_PATTERN = /^[A-Za-z0-9_.:@\\-]+\.(timer|service)$/;
 
@@ -88,6 +95,62 @@ export class SystemdAdapter implements SchedulerAdapter {
     return this.user ? ["--user", ...args] : args;
   }
 
+  // 타이머가 부르는 서비스는 그 타이머의 행에 이미 있다. 타이머가 꺼져 있으면 TriggeredBy가 비어 이름으로도 뺀다.
+  private async collectServices(timerServices: Set<string>): Promise<ScheduleItem[]> {
+    if (!this.user) return [];
+    const files = await runCommand(
+      "systemctl",
+      this.args("list-unit-files", "--type=service", "--no-pager", "--output=json"),
+    );
+    if (files.exitCode !== 0) return [];
+    let names: string[];
+    try {
+      names = (JSON.parse(files.stdout) as { unit_file: string; state: string }[])
+        .filter((file) => file.state === "enabled" || file.state === "disabled")
+        .map((file) => file.unit_file)
+        // 이름이 @로 끝나는 템플릿은 그대로 켤 수 없다.
+        .filter((name) => UNIT_PATTERN.test(name) && !name.includes("@.") && !timerServices.has(name));
+    } catch {
+      return [];
+    }
+    if (!names.length) return [];
+    const shown = await runCommand(
+      "systemctl",
+      this.args("show", ...names, "--timestamp=unix", SERVICE_PROPERTIES, "--no-pager"),
+    );
+    const units = [...parseBlocks(shown.stdout).entries()].filter(([, unit]) => isLongRunning(unit));
+    return Promise.all(units.map(async ([name, unit]): Promise<ScheduleItem> => {
+      const state = serviceState(unit);
+      const self = name === SELF_UNIT;
+      return {
+        id: `${this.key}:${name}`,
+        source: this.id,
+        environment: this.environment,
+        name: name.replace(/\.service$/, ""),
+        description: displayText(unit.Description || name),
+        scope: "user",
+        state,
+        enabled: unit.UnitFileState === "enabled",
+        controllable: !self,
+        canRun: false,
+        schedule: unit.UnitFileState === "enabled" ? "컴퓨터를 켜면 자동으로 켜짐" : "자동으로 켜지지 않음",
+        nextRun: null,
+        lastRun: startedAt(unit),
+        lastResult: state === "failed" ? "failure" : state === "running" ? "success" : "unknown",
+        command: execLabel(unit.ExecStart),
+        controlHint: self
+          ? "이 화면을 내주는 서비스라 여기서 끄지 않습니다. 터미널에서 systemctl --user로 다뤄 주세요."
+          : "켜 두는 서비스는 Muster에서 켜고 끌 수 있습니다.",
+        metadata: {
+          service: name,
+          unitFileState: unit.UnitFileState || "unknown",
+          fragmentPath: unit.FragmentPath || "",
+        },
+        service: await serviceInfo(unit, state),
+      };
+    }));
+  }
+
   async collect(): Promise<AdapterSnapshot> {
     const label = this.user ? "사용자 systemd" : "시스템 systemd";
     try {
@@ -149,7 +212,7 @@ export class SystemdAdapter implements SchedulerAdapter {
         : { stdout: "", stderr: "", exitCode: 0 };
 
       const services = parseBlocks(serviceProperties.stdout);
-      const schedules: ScheduleItem[] = rows.map((row) => {
+      const timerItems: ScheduleItem[] = rows.map((row) => {
         const timer = timers.get(row.unit) ?? {};
         const service = services.get(row.activates) ?? {};
         const enabled = timer.UnitFileState === "enabled" || timer.UnitFileState === "static";
@@ -192,6 +255,9 @@ export class SystemdAdapter implements SchedulerAdapter {
         };
       });
 
+      const serviceItems = await this.collectServices(new Set(serviceNames));
+      const schedules = [...timerItems, ...serviceItems];
+
       return {
         source: {
           id: this.id,
@@ -202,8 +268,10 @@ export class SystemdAdapter implements SchedulerAdapter {
           count: schedules.length,
           controllable: this.user,
           message: schedules.length
-            ? `${schedules.length}개의 timer를 찾았습니다.`
-            : "등록된 timer가 없습니다.",
+            ? serviceItems.length
+              ? `timer ${timerItems.length}개와 켜 두는 서비스 ${serviceItems.length}개를 찾았습니다.`
+              : `${timerItems.length}개의 timer를 찾았습니다.`
+            : this.user ? "등록된 timer와 켜 두는 서비스가 없습니다." : "등록된 timer가 없습니다.",
         },
         schedules,
       };
@@ -227,9 +295,8 @@ export class SystemdAdapter implements SchedulerAdapter {
   async action(id: string, action: ScheduleAction): Promise<string> {
     if (!this.user) throw new Error("시스템 timer는 조회 전용입니다.");
     const unit = id.slice(`${this.key}:`.length);
-    if (!UNIT_PATTERN.test(unit) || !unit.endsWith(".timer")) {
-      throw new Error("올바르지 않은 systemd unit입니다.");
-    }
+    if (!UNIT_PATTERN.test(unit)) throw new Error("올바르지 않은 systemd unit입니다.");
+    if (unit.endsWith(".service")) return this.serviceAction(unit, action);
 
     let args: string[];
     if (action === "run") {
@@ -242,6 +309,22 @@ export class SystemdAdapter implements SchedulerAdapter {
     if (result.exitCode !== 0) throw new Error(commandError(result));
 
     if (action === "run") return `${unit.replace(/\.timer$/, ".service")} 실행을 요청했습니다.`;
+    return `${unit}를 ${action === "enable" ? "켰습니다" : "껐습니다"}.`;
+  }
+
+  // 목록에 나온 서비스만 켜고 끈다. 이름만 보고 허용하면 dbus처럼 세션이 기대는 서비스도 끌 수 있다.
+  private async serviceAction(unit: string, action: ScheduleAction): Promise<string> {
+    if (action === "run") throw new Error("켜 두는 서비스에는 지금 실행이 없습니다. 켜기를 사용해 주세요.");
+    if (unit === SELF_UNIT) throw new Error(`${unit}는 이 화면을 내주는 서비스라 여기서 켜고 끄지 않습니다.`);
+    const shown = await runCommand("systemctl", this.args("show", unit, SERVICE_PROPERTIES, "--no-pager"));
+    const properties = parseBlocks(shown.stdout).get(unit);
+    if (!properties || !isLongRunning(properties)) {
+      throw new Error(`${unit}는 사람이 설치한 켜 두는 서비스가 아니라서 켜고 끄지 않습니다.`);
+    }
+    const result = await runCommand("systemctl", this.args(action, "--now", unit), { timeoutMs: 20_000 });
+    if (result.exitCode !== 0) throw new Error(commandError(result));
+    // 실패한 서비스는 꺼도 failed로 남아 목록에 계속 「실패」로 보인다. 남은 표시만 지우는 명령이라 결과는 보지 않는다.
+    if (action === "disable") await runCommand("systemctl", this.args("reset-failed", unit));
     return `${unit}를 ${action === "enable" ? "켰습니다" : "껐습니다"}.`;
   }
 

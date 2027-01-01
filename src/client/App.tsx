@@ -13,6 +13,7 @@ import { ConfirmDialog, type ActionResult } from "./components/ConfirmDialog";
 import { DetailPanel } from "./components/DetailPanel";
 import { Header } from "./components/Header";
 import { ScheduleTable, type StatusFilter } from "./components/ScheduleTable";
+import { ServiceList } from "./components/ServiceList";
 import { SourceStrip } from "./components/SourceStrip";
 import { Summary } from "./components/Summary";
 import { Timeline } from "./components/Timeline";
@@ -88,6 +89,9 @@ export default function App() {
     return true;
   }) ?? [], [environment, overview, source]);
 
+  const services = selectedSchedules.filter((item) => item.service);
+  const timed = selectedSchedules.filter((item) => !item.service);
+
   const closeDetail = useCallback(() => setSelectedId(null), []);
 
   // 누른 뒤에도 창을 닫지 않고 결과나 실패 이유를 창 안에 보인다. 실패한 실행도 상태를 바꾸므로 목록은 어느 쪽이든 다시 읽는다.
@@ -133,7 +137,7 @@ export default function App() {
           <div>
             <p className="eyebrow">CONTROL ROOM</p>
             <h1>로컬 스케줄러</h1>
-            <p>이 컴퓨터에서 반복되는 작업을 한곳에서 살펴보고 제어합니다.</p>
+            <p>이 컴퓨터에서 반복되는 작업과 켜 두는 서비스를 한곳에서 살펴보고 제어합니다.</p>
           </div>
           <div className="environment-chips" aria-label="로컬 실행 환경">
             <div className="platform-chip" title={overview ? `${overview.platform.release} · ${overview.platform.architecture}` : undefined}>
@@ -189,10 +193,17 @@ export default function App() {
 
         {overview && (
           <>
-            <Summary schedules={selectedSchedules} />
-            <Timeline schedules={selectedSchedules} onSelect={(item) => setSelectedId(item.id)} />
+            <Summary schedules={timed} />
+            {services.length > 0 && (
+              <ServiceList
+                services={services}
+                onSelect={(item) => setSelectedId(item.id)}
+                onAction={(item, action) => setPending({ item, action })}
+              />
+            )}
+            <Timeline schedules={timed} onSelect={(item) => setSelectedId(item.id)} />
             <ScheduleTable
-              schedules={overview.schedules}
+              schedules={overview.schedules.filter((item) => !item.service)}
               search={search}
               status={status}
               source={source}

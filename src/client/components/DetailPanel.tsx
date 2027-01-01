@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import type { LogsResponse, ScheduleAction, ScheduleItem } from "../../shared/types";
 import { fetchLogs } from "../api";
-import { environmentNames, formatDate, sourceNames, stateNames } from "../format";
+import { environmentNames, formatDate, isOn, serviceStatus, sourceNames, stateNames } from "../format";
 
 interface DetailPanelProps {
   item: ScheduleItem;
@@ -20,6 +20,8 @@ interface DetailPanelProps {
 }
 
 export function DetailPanel({ item, onClose, onAction }: DetailPanelProps) {
+  const status = item.service ? serviceStatus(item) : { text: stateNames[item.state], tone: item.state };
+  const on = isOn(item);
   const [logs, setLogs] = useState<LogsResponse | null>(null);
   const [loadingLogs, setLoadingLogs] = useState(true);
   const panel = useRef<HTMLElement>(null);
@@ -75,7 +77,7 @@ export function DetailPanel({ item, onClose, onAction }: DetailPanelProps) {
               {environmentNames[item.environment]}
             </span>
             <span className={`mini-source source-${item.source}`}>{sourceNames[item.source]}</span>
-            <span className={`state-badge state-${item.state}`}><i />{stateNames[item.state]}</span>
+            <span className={`state-badge state-${status.tone}`}><i />{status.text}</span>
           </div>
           <button ref={closeButton} className="icon-button" type="button" onClick={onClose} aria-label="닫기">
             <X size={18} />
@@ -95,11 +97,11 @@ export function DetailPanel({ item, onClose, onAction }: DetailPanelProps) {
           )}
           {item.controllable && (
             <button
-              className={`secondary-action ${item.enabled ? "danger" : ""}`}
+              className={`secondary-action ${on ? "danger" : ""}`}
               type="button"
-              onClick={() => onAction(item.enabled ? "disable" : "enable")}
+              onClick={() => onAction(on ? "disable" : "enable")}
             >
-              <CirclePower size={16} /> {item.enabled ? "끄기" : "켜기"}
+              <CirclePower size={16} /> {on ? "끄기" : "켜기"}
             </button>
           )}
         </div>
@@ -111,9 +113,19 @@ export function DetailPanel({ item, onClose, onAction }: DetailPanelProps) {
         <section className="detail-section" aria-labelledby="schedule-detail-heading">
           <h3 id="schedule-detail-heading">실행 정보</h3>
           <dl className="detail-list">
-            <div><dt><CalendarClock size={15} />주기</dt><dd><code>{item.schedule}</code></dd></div>
-            <div><dt><Clock3 size={15} />다음 실행</dt><dd>{formatDate(item.nextRun)}</dd></div>
-            <div><dt><Clock3 size={15} />최근 실행</dt><dd>{item.lastRun ? formatDate(item.lastRun) : "실행 기록 없음"}</dd></div>
+            {item.service ? (
+              <>
+                <div><dt><CalendarClock size={15} />자동 실행</dt><dd>{item.schedule}</dd></div>
+                <div><dt><Info size={15} />주소</dt><dd>{item.service.url ? <a href={item.service.url} target="_blank" rel="noreferrer">{item.service.url}</a> : "유닛의 Description에 주소가 없습니다"}</dd></div>
+                <div><dt><Clock3 size={15} />시작 시간</dt><dd>{item.lastRun ? formatDate(item.lastRun) : "실행 기록 없음"}</dd></div>
+              </>
+            ) : (
+              <>
+                <div><dt><CalendarClock size={15} />주기</dt><dd><code>{item.schedule}</code></dd></div>
+                <div><dt><Clock3 size={15} />다음 실행</dt><dd>{formatDate(item.nextRun)}</dd></div>
+                <div><dt><Clock3 size={15} />최근 실행</dt><dd>{item.lastRun ? formatDate(item.lastRun) : "실행 기록 없음"}</dd></div>
+              </>
+            )}
             <div><dt><Info size={15} />범위</dt><dd>{item.scope === "user" ? "사용자" : item.scope === "system" ? "시스템" : item.scope === "windows" ? "Windows" : "에이전트"}</dd></div>
             <div><dt><Info size={15} />환경</dt><dd>{environmentNames[item.environment]}</dd></div>
           </dl>

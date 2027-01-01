@@ -32,6 +32,23 @@ export interface ExampleUnit {
   failEnable?: string;
 }
 
+// 켜 두는 서비스. 상태 값은 systemctl show가 찍는 그대로다.
+export interface ExampleService {
+  unit: string;
+  description: string;
+  unitFileState: "enabled" | "disabled";
+  activeState: "active" | "inactive" | "failed" | "activating";
+  subState: string;
+  execStart: string;
+  startedAt: string | null;
+  // 주소의 포트가 연결을 받는지. 예제 모드는 진짜 포트에 연결하지 않고 이 값을 돌려준다.
+  answering: boolean;
+  fragmentPath: string;
+  journal: string[];
+  // 이 문구를 주면 켜기가 그 문구로 실패한다.
+  failEnable?: string;
+}
+
 export interface ExampleCommandOutput {
   exitCode: number;
   stdout: string;
@@ -51,7 +68,7 @@ export interface ExampleStore {
     crontab?: string;
     powershell?: string;
   };
-  systemd: { user: ExampleUnit[]; system: ExampleUnit[] };
+  systemd: { user: ExampleUnit[]; system: ExampleUnit[]; services: ExampleService[] };
   // null이면 crontab -l이 「no crontab for example」로 끝난다(등록된 cron이 없는 상태).
   crontab: string | null;
   // cron 「지금 실행」이 돌려줄 값. 명령은 실행하지 않는다. 없는 명령은 성공으로 본다.
@@ -180,6 +197,66 @@ function userUnits(now: number): ExampleUnit[] {
       fragmentPath: `${home}/example-check-every-repository-in-the-workspace-for-stale-branches-and-unpushed-commits.timer`,
       journal: [],
     }),
+  ];
+}
+
+// 켜짐, 켜졌지만 주소가 응답하지 않음, 되풀이해 실패, 꺼짐, 켜기 실패, Muster 자신을 하나씩 둔다.
+function userServices(now: number): ExampleService[] {
+  const service = (s: Partial<ExampleService> & Pick<ExampleService, "unit" | "description">): ExampleService => ({
+    unitFileState: "enabled",
+    activeState: "active",
+    subState: "running",
+    execStart: `/home/example/bin/${s.unit.replace(/\.service$/, "")}`,
+    startedAt: iso(now - 2 * day),
+    answering: true,
+    fragmentPath: `/home/example/.config/systemd/user/${s.unit}`,
+    journal: [],
+    ...s,
+  });
+  return [
+    service({
+      unit: "example-calendar.service",
+      description: "Example calendar (127.0.0.1:24801)",
+      journal: journal("example-calendar.service", now, [[2 * day, "Started Example calendar."], [2 * day, "listening on 127.0.0.1:24801"]]),
+    }),
+    service({
+      unit: "example-video-uploads.service",
+      description: "Example video uploads (127.0.0.1:24802)",
+      startedAt: iso(now - 3 * minute),
+      answering: false,
+      journal: journal("example-video-uploads.service", now, [[3 * minute, "Started Example video uploads."]]),
+    }),
+    service({
+      unit: "example-notes.service",
+      description: "Example notes (localhost:24803)",
+      activeState: "activating",
+      subState: "auto-restart",
+      startedAt: iso(now - minute),
+      answering: false,
+      journal: journal("example-notes.service", now, [
+        [minute, "Error: Cannot find module '/home/example/notes/server.js'"],
+        [minute, "example-notes.service: Failed with result 'exit-code'."],
+      ]),
+    }),
+    service({
+      unit: "example-gallery.service",
+      description: "Example gallery (127.0.0.1:24804)",
+      unitFileState: "disabled",
+      activeState: "inactive",
+      subState: "dead",
+      startedAt: null,
+      answering: false,
+    }),
+    service({
+      unit: "example-recipes.service",
+      description: "Example recipes without an address",
+      unitFileState: "disabled",
+      activeState: "inactive",
+      subState: "dead",
+      startedAt: null,
+      failEnable: "Failed to start example-recipes.service: Unit example-recipes.service has a bad unit file setting.",
+    }),
+    service({ unit: "muster.service", description: "muster local API (127.0.0.1:4331)" }),
   ];
 }
 
@@ -345,7 +422,7 @@ export function seedExamples(dir: string, kind: ExampleKind, now = Date.now()): 
     kind,
     seededAt: iso(now),
     faults: {},
-    systemd: { user: [], system: [] },
+    systemd: { user: [], system: [], services: [] },
     crontab: null,
     cronRuns: {},
     windows: {
@@ -360,7 +437,7 @@ export function seedExamples(dir: string, kind: ExampleKind, now = Date.now()): 
   const windowsHome = join(dir, WINDOWS_HOME);
 
   if (kind === "examples") {
-    store.systemd = { user: userUnits(now), system: systemUnits(now) };
+    store.systemd = { user: userUnits(now), system: systemUnits(now), services: userServices(now) };
     store.crontab = crontab();
     store.cronRuns["/home/example/bin/example-cron-import.sh --source /home/example/data/inbox"] = {
       exitCode: 1,

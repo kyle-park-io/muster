@@ -4,7 +4,8 @@ import type { PlatformInfo } from "../../shared/types.js";
 import { createAdapters } from "../adapters/index.js";
 import type { SchedulerAdapter } from "../adapters/types.js";
 import { setCommandRunner } from "../command.js";
-import { createExampleRunner } from "./runner.js";
+import { setPortProbe } from "../port-probe.js";
+import { createExampleProbe, createExampleRunner } from "./runner.js";
 import { LOCAL_HOME, readStore } from "./store.js";
 
 // 소스가 가장 많이 보이는 WSL로 둔다(Windows 작업, systemd, cron, 두 환경의 에이전트).
@@ -31,6 +32,7 @@ export function startExampleMode(dir: string, port: number): ExampleMode {
   const root = resolve(dir);
   readStore(root);
   setCommandRunner(createExampleRunner(root));
+  setPortProbe(createExampleProbe(root));
   return {
     adapters: createAdapters(EXAMPLE_PLATFORM, join(root, LOCAL_HOME)),
     platform: EXAMPLE_PLATFORM,

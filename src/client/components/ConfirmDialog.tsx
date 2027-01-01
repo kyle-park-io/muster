@@ -23,6 +23,24 @@ const actionLabels = {
   run: { title: "지금 실행할까요?", button: "실행", retry: "다시 실행", busy: "실행을 요청하는 중", failed: "실행하지 못했습니다", Icon: Play },
 };
 
+const serviceLabels = {
+  ...actionLabels,
+  enable: { ...actionLabels.enable, title: "서비스를 켤까요?" },
+  disable: { ...actionLabels.disable, title: "서비스를 끌까요?" },
+};
+
+function note(item: ScheduleItem, action: ScheduleAction): string {
+  if (action === "run") return "명령이 즉시 실행됩니다. 완료까지 시간이 걸릴 수 있습니다.";
+  if (item.service) {
+    return action === "disable"
+      ? "지금 멈추고, 컴퓨터를 다시 켜도 켜지지 않습니다. 언제든 다시 켤 수 있습니다."
+      : "지금 켜고, 컴퓨터를 켤 때마다 자동으로 켜지게 합니다.";
+  }
+  return action === "disable"
+    ? "다음 실행부터 동작하지 않습니다. 언제든 다시 켤 수 있습니다."
+    : "스케줄을 활성화하고 다음 실행을 예약합니다.";
+}
+
 // 서버가 명령을 기다리는 최대 시간(src/server/adapters의 timeoutMs). 창에 걸릴 시간을 보이는 데 쓴다.
 function maxWaitSeconds(item: ScheduleItem, action: ScheduleAction): number {
   if (item.source === "windows-task") return 30;
@@ -34,7 +52,7 @@ function maxWaitSeconds(item: ScheduleItem, action: ScheduleAction): number {
 export function ConfirmDialog({ item, action, busy, result, onCancel, onConfirm }: ConfirmDialogProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
-  const config = actionLabels[action];
+  const config = (item.service ? serviceLabels : actionLabels)[action];
   const done = result?.ok === true;
 
   useEffect(() => {
@@ -76,11 +94,7 @@ export function ConfirmDialog({ item, action, busy, result, onCancel, onConfirm 
         <div className="confirm-note" aria-live="polite">
           {busy
             ? `${config.busy}입니다. 명령이 끝날 때까지 최대 ${maxWaitSeconds(item, action)}초 걸립니다.`
-            : action === "run"
-              ? "명령이 즉시 실행됩니다. 완료까지 시간이 걸릴 수 있습니다."
-              : action === "disable"
-                ? "다음 실행부터 동작하지 않습니다. 언제든 다시 켤 수 있습니다."
-                : "스케줄을 활성화하고 다음 실행을 예약합니다."}
+            : note(item, action)}
         </div>
         {result && (
           <div className={`dialog-result ${result.ok ? "ok" : "failed"}`} role={result.ok ? "status" : "alert"}>

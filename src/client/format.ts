@@ -38,6 +38,17 @@ export const stateNames: Record<ScheduleState, string> = {
   unknown: "알 수 없음",
 };
 
+// 켜 두는 서비스의 상태. 켜져 있어도 주소의 포트가 연결을 받지 않으면 정상으로 보이지 않는다.
+export function serviceStatus(item: ScheduleItem): { text: string; tone: ScheduleState } {
+  if (item.state === "running" && item.service?.answering === false) return { text: "응답 없음", tone: "paused" };
+  return { text: stateNames[item.state], tone: item.state };
+}
+
+// 누를 단추가 끄기인지. 서비스는 자동으로 켜지게 해 두었어도 systemctl stop으로 멈춰 있을 수 있어 지금 상태로 정한다.
+export function isOn(item: ScheduleItem): boolean {
+  return item.service ? item.state !== "paused" : item.enabled;
+}
+
 export function formatDate(value: string | null): string {
   return value ? fullFormatter.format(new Date(value)) : "예정 없음";
 }
@@ -74,6 +85,7 @@ export function actionCommand(item: ScheduleItem, action: "enable" | "disable" |
         : "Disable-ScheduledTask";
     return `${command} -TaskName "${item.metadata.taskName}" -TaskPath "${item.metadata.taskPath}"`;
   }
+  if (item.service) return `systemctl --user ${action} --now ${item.metadata.service}`;
   if (item.source === "systemd-user") {
     if (action === "run") return `systemctl --user start ${item.metadata.service}`;
     return `systemctl --user ${action} --now ${item.metadata.timer}`;

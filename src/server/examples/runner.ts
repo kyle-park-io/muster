@@ -3,7 +3,9 @@
 import { join } from "node:path";
 import type { CommandOptions, CommandResult, CommandRunner } from "../command.js";
 import type { WindowsTaskPayload } from "../adapters/windows.js";
-import { readStore, writeStore, type ExampleUnit } from "./store.js";
+import { localUrl } from "../adapters/user-services.js";
+import type { PortProbe } from "../port-probe.js";
+import { readStore, writeStore, type ExampleService, type ExampleUnit } from "./store.js";
 
 const ok = (stdout = ""): CommandResult => ({ stdout, stderr: "", exitCode: 0 });
 const fail = (stderr: string, exitCode = 1): CommandResult => ({ stdout: "", stderr, exitCode });
@@ -39,6 +41,27 @@ function showUnit(units: ExampleUnit[], name: string): string {
   return `Id=${name}\nLoadState=not-found`;
 }
 
+function showService(service: ExampleService): string {
+  return [
+    `Id=${service.unit}`,
+    "TriggeredBy=",
+    `Description=${service.description}`,
+    "LoadState=loaded",
+    `ActiveState=${service.activeState}`,
+    `SubState=${service.subState}`,
+    `FragmentPath=${service.fragmentPath}`,
+    `UnitFileState=${service.unitFileState}`,
+    "Type=simple",
+    `ExecStart={ path=${service.execStart} ; argv[]=${service.execStart} ; ignore_errors=no }`,
+    `ExecMainStartTimestamp=${service.startedAt ? `@${Math.floor(new Date(service.startedAt).getTime() / 1000)}` : ""}`,
+  ].join("\n");
+}
+
+export function createExampleProbe(dir: string): PortProbe {
+  return async (port) => readStore(dir).systemd.services.some((service) =>
+    localUrl(service.description)?.port === port && service.answering);
+}
+
 function systemctl(dir: string, args: string[]): CommandResult {
   const user = args[0] === "--user";
   const rest = user ? args.slice(1) : args;
@@ -47,6 +70,7 @@ function systemctl(dir: string, args: string[]): CommandResult {
   const fault = user ? store.faults.systemdUser : store.faults.systemdSystem;
   if (fault) return fail(fault);
   const units = user ? store.systemd.user : store.systemd.system;
+  const services = user ? store.systemd.services : [];
   const scope = user ? "--user " : "";
 
   if (verb === "list-timers") {
@@ -59,12 +83,18 @@ function systemctl(dir: string, args: string[]): CommandResult {
       activates: item.service,
     }))));
   }
+  if (verb === "list-unit-files" && operands.includes("--type=service")) {
+    return ok(JSON.stringify(services.map((item) => ({ unit_file: item.unit, state: item.unitFileState, preset: "enabled" }))));
+  }
   if (verb === "list-unit-files") {
     return ok(JSON.stringify(units.map((item) => ({ unit_file: item.timer, state: item.unitFileState, preset: "enabled" }))));
   }
   if (verb === "show") {
     const names = operands.filter((item) => !item.startsWith("--"));
-    return ok(`${names.map((name) => showUnit(units, name)).join("\n\n")}\n`);
+    return ok(`${names.map((name) => {
+      const service = services.find((item) => item.unit === name);
+      return service ? showService(service) : showUnit(units, name);
+    }).join("\n\n")}\n`);
   }
 
   const target = operands.filter((item) => !item.startsWith("--"))[0] ?? "";
@@ -79,6 +109,21 @@ function systemctl(dir: string, args: string[]): CommandResult {
     item.result = item.failStart ? "failed" : "success";
     writeStore(dir, store);
     return item.failStart ? fail(item.failStart) : ok();
+  }
+  if (verb === "reset-failed") return ok();
+  const service = services.find((item) => item.unit === target);
+  if (service && (verb === "enable" || verb === "disable")) {
+    if (verb === "enable" && service.failEnable) return fail(service.failEnable);
+    const on = verb === "enable";
+    Object.assign(service, {
+      unitFileState: on ? "enabled" : "disabled",
+      activeState: on ? "active" : "inactive",
+      subState: on ? "running" : "dead",
+      answering: on,
+      startedAt: on ? new Date().toISOString() : service.startedAt,
+    });
+    writeStore(dir, store);
+    return ok();
   }
   if (verb === "enable" || verb === "disable") {
     const item = units.find((unit) => unit.timer === target);
@@ -109,6 +154,8 @@ function journalctl(dir: string, args: string[]): CommandResult {
   const user = args.includes("--user");
   if (user ? store.faults.systemdUser : store.faults.systemdSystem) return fail("No journal files were found.");
   const service = args[args.indexOf("-u") + 1];
+  const running = user ? store.systemd.services.find((unit) => unit.unit === service) : undefined;
+  if (running) return ok(running.journal.length ? `${running.journal.slice(-80).join("\n")}\n` : "");
   const item = (user ? store.systemd.user : store.systemd.system).find((unit) => unit.service === service);
   if (!item) return ok("-- No entries --\n");
   if (!Array.isArray(item.journal)) return fail(item.journal.error);
