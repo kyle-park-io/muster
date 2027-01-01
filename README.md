@@ -15,6 +15,7 @@ environment, as in `Windows · Codex` and `WSL · Codex`.
 | Windows Task Scheduler | Supported | User-owned tasks | User-owned tasks | Coming soon |
 | User systemd timer | Supported | Supported | Supported | Supported |
 | System systemd timer | Supported | View only | View only | Supported |
+| User systemd service that stays on | Supported | Supported | Not applicable | Supported |
 | User crontab | Supported | Supported | Supported | No separate standard log |
 | Codex automations | Detected from local files on Windows and the current environment | View only | View only | Coming soon |
 | Claude scheduled tasks | Detected from the install state on Windows and the current environment | View only | View only | Coming soon |
@@ -89,6 +90,11 @@ Files named `*.test.ts` and `*.test.tsx` sit next to the code they test and run 
 - The server binds only to `127.0.0.1`.
 - APIs that change state accept only JSON requests and a local Origin.
 - `enable --now`, `disable --now` and `start` run only on user systemd timers.
+- `enable --now` and `disable --now` also run on services that stay on: units a person installed under
+  `~/.config/systemd/`, not started by a timer and not `oneshot`. Muster refuses every other service, and it
+  does not turn off `muster.service`, because that would also remove the way to turn it back on.
+- For a service, Muster reads the address from the unit's `Description` (for example `(127.0.0.1:4318)`) and
+  only opens a TCP connection to that port. It does not request a page.
 - On Windows, only ordinary tasks owned by the current user are controlled.
 - Microsoft and system Windows tasks are view only.
 - When a cron entry is disabled, the original line is preserved under a Muster marker that encodes it.

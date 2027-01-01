@@ -16,7 +16,8 @@ vi.mock("node:child_process", () => ({
 const { createAdapters } = await import("../adapters/index.js");
 const { buildApp } = await import("../app.js");
 const { setCommandRunner } = await import("../command.js");
-const { createExampleRunner } = await import("./runner.js");
+const { setPortProbe } = await import("../port-probe.js");
+const { createExampleProbe, createExampleRunner } = await import("./runner.js");
 const { EXAMPLE_HOSTNAME, EXAMPLE_PLATFORM, startExampleMode } = await import("./mode.js");
 const { LOCAL_HOME, seedExamples } = await import("./store.js");
 type Kind = "examples" | "empty" | "failing";
@@ -35,6 +36,7 @@ async function start(kind: Kind) {
   dirs.push(dirname(dir));
   seedExamples(dir, kind);
   setCommandRunner(createExampleRunner(dir));
+  setPortProbe(createExampleProbe(dir));
   app = await buildApp({
     adapters: createAdapters(EXAMPLE_PLATFORM, join(dir, LOCAL_HOME)),
     platform: EXAMPLE_PLATFORM,
@@ -106,6 +108,29 @@ describe("예제 데이터", () => {
     expect(byName(schedules, "example-cleanup")).toMatchObject({ state: "paused", enabled: false });
     expect(byName(schedules, "example-system-backup").metadata.fragmentPath).toBe("/etc/systemd/system/example-system-backup.timer");
     expect(byName(schedules, "example-paused-digest")).toMatchObject({ state: "paused", source: "codex" });
+  });
+
+  it("켜 두는 서비스가 켜짐, 응답 없음, 실패, 꺼짐을 모두 만들고, 켜기와 끄기가 상태를 바꾼다", async () => {
+    const { overview, act } = await start("examples");
+    const services = async () => Object.fromEntries((await overview()).schedules
+      .filter((item) => item.service)
+      .map((item) => [item.name, [item.state, item.service!.answering, item.controllable]]));
+    expect(await services()).toEqual({
+      "example-calendar": ["running", true, true],
+      "example-video-uploads": ["running", false, true],
+      "example-notes": ["failed", null, true],
+      "example-gallery": ["paused", null, true],
+      "example-recipes": ["paused", null, true],
+      muster: ["running", true, false],
+    });
+    const id = (name: string) => `systemd-user:wsl:${name}.service`;
+    expect(await act(id("example-gallery"), "enable")).toMatchObject({ status: 200, message: "example-gallery.service를 켰습니다." });
+    expect(await act(id("example-notes"), "disable")).toMatchObject({ status: 200 });
+    expect((await act(id("example-recipes"), "enable")).message).toContain("bad unit file setting");
+    expect((await act(id("muster"), "disable")).message).toContain("이 화면을 내주는 서비스");
+    expect((await act(id("example-calendar"), "run")).message).toContain("지금 실행이 없습니다");
+    expect((await act(id("dbus"), "disable")).message).toContain("사람이 설치한 켜 두는 서비스가 아니라서");
+    expect(await services()).toMatchObject({ "example-gallery": ["running", true, true], "example-notes": ["paused", null, true] });
   });
 
   it("로그가 있는 작업, 빈 작업, 권한이 없어 읽지 못하는 작업을 만든다", async () => {

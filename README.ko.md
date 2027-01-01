@@ -15,6 +15,7 @@ WSL에서 실행하면 Windows Task Scheduler와 WSL 내부의 systemd 및 cron�
 | Windows Task Scheduler | 지원 | 사용자 소유 작업 | 사용자 소유 작업 | 준비 중 |
 | 사용자 systemd timer | 지원 | 지원 | 지원 | 지원 |
 | 시스템 systemd timer | 지원 | 조회 전용 | 조회 전용 | 지원 |
+| 상시 실행 systemd 사용자 서비스 | 지원 | 지원 | 해당 없음 | 지원 |
 | 사용자 crontab | 지원 | 지원 | 지원 | 별도 표준 로그 없음 |
 | Codex 자동화 | Windows와 현재 환경의 로컬 파일 감지 | 조회 전용 | 조회 전용 | 준비 중 |
 | Claude 예약 작업 | Windows와 현재 환경의 설치 상태 감지 | 조회 전용 | 조회 전용 | 준비 중 |
@@ -86,6 +87,11 @@ linger(`loginctl enable-linger`)도 켭니다. 비밀번호가 필요하면 실�
 - 서버는 `127.0.0.1`에만 바인딩됩니다.
 - 상태 변경 API는 JSON 요청과 로컬 Origin만 허용합니다.
 - 사용자 systemd timer에만 `enable --now`, `disable --now`, `start`를 실행합니다.
+- 계속 켜 두는 서비스에는 `enable --now`와 `disable --now`도 실행합니다. 사람이 `~/.config/systemd/` 아래에 설치했고,
+  타이머가 부르지 않고, `oneshot`이 아닌 유닛만입니다. 나머지 서비스는 거절합니다. `muster.service`는 끄면 다시 켤 길도
+  사라지므로 끄지 않습니다.
+- 서비스의 주소는 유닛의 `Description`(예: `(127.0.0.1:4318)`)에서 읽고, 그 포트에 TCP 연결만 합니다. 화면을 요청하지
+  않습니다.
 - Windows에서는 현재 사용자 소유의 일반 작업만 제어합니다.
 - Microsoft와 시스템 Windows 작업은 조회 전용입니다.
 - cron 항목을 끌 때는 원본 행을 인코딩한 Muster 표식으로 보존합니다.
